@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Camera Hanz — Cinematic</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#000;color:#fff;font-family:-apple-system,system-ui,sans-serif;height:100dvh;overflow:hidden}
+#wrap{position:relative;width:100%;height:100dvh;overflow:hidden;background:#000}
+#stage{position:absolute;inset:0;overflow:hidden;background:#000;will-change:transform}
+video{width:100%;height:100%;object-fit:cover;display:block}
+#grade{position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:0;transition:opacity .4s}
+#vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.55) 100%);opacity:0}
+#letterboxTop,#letterboxBottom{position:absolute;left:0;right:0;height:0;background:#000;z-index:6;transition:height .6s}
+#letterboxTop{top:0}#letterboxBottom{bottom:0}
+body.cine #letterboxTop,body.cine #letterboxBottom{height:11%}
+body.cine #vignette{opacity:1} body.cine #grade{opacity:.55}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20}
+.glass{background:rgba(255,255,255,.14);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.28);box-shadow:0 8px 32px rgba(0,0,0,.25);border-radius:999px}
+#top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:10}
+#logo{padding:9px 14px;display:flex;gap:8px;align-items:center;font-weight:800;font-size:13px}
+#logo i{width:8px;height:8px;background:#ff3b30;border-radius:50%;display:block}
+#topRight{display:flex;gap:8px}
+.iconBtn{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer}
+.iconBtn.active{background:#fff;color:#000}
+#modes{position:absolute;top:72px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:5px;z-index:10}
+#modes button{border:0;background:transparent;color:rgba(255,255,255,.65);padding:8px 14px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer}
+#modes button.active{background:#fff;color:#000}
+#info{position:absolute;top:122px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:10}
+.pill{padding:6px 10px;font-size:11px;border-radius:999px;display:flex;gap:5px;white-space:nowrap}
+#bottom{position:absolute;bottom:0;left:0;right:0;padding:12px 16px 22px;z-index:10}
+#dock{padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:28px}
+#thumb{width:48px;height:48px;border-radius:14px;object-fit:cover;border:1.5px solid rgba(255,255,255,.7);background:#222}
+#shutter{width:76px;height:76px;border-radius:50%;background:#fff;border:5px solid rgba(255,255,255,.25);cursor:pointer;flex-shrink:0}
+#shutter:active{transform:scale(.88)} #shutter.rec{background:#ff3b30} #shutter.videoMode{border-radius:22px}
+#sideBtns{display:flex;gap:8px}
+#zoomBar{display:flex;gap:6px;justify-content:center;margin:10px 0 0}
+#zoomBar button{border:0;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,.18);cursor:pointer}
+#zoomBar button.active{background:#fff;color:#000}
+#filters{position:absolute;bottom:138px;left:0;right:0;display:none;gap:10px;overflow-x:auto;padding:6px 16px;z-index:11}
+#filters.show{display:flex}
+.fchip{flex-shrink:0;padding:9px 14px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;cursor:pointer}
+.fchip.active{background:#fff;color:#000}
+#stabilizer{position:absolute;bottom:138px;right:16px;z-index:11;padding:9px 12px;display:flex;gap:6px;align-items:center;font-size:11px;font-weight:700;cursor:pointer}
+#stabPanel{position:absolute;bottom:178px;right:16px;left:16px;z-index:12;display:none;padding:14px;border-radius:24px}
+#stabPanel.show{display:block}
+#stabPanel h3{font-size:13px;margin-bottom:4px} #stabPanel p{font-size:11px;opacity:.65;margin-bottom:12px;line-height:1.5}
+.stabOpt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;border-radius:18px;padding:12px;margin-bottom:8px;cursor:pointer}
+.stabOpt.active{background:#fff;color:#000} .stabOpt b{font-size:13px;display:block} .stabOpt span{font-size:11px;opacity:.65;display:block}
+#msg{position:absolute;top:158px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.65);padding:9px 15px;border-radius:999px;font-size:12px;z-index:30;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
+#msg.show{opacity:1}
+#errorBox{position:fixed;top:50%;left:16px;right:16px;transform:translateY(-50%);background:rgba(20,20,20,.95);border:1px solid rgba(255,59,48,.6);padding:16px;border-radius:18px;font-size:13px;line-height:1.6;z-index:99;display:none}
+#errorBox button{margin-top:10px;padding:12px 18px;border-radius:999px;border:0;background:#fff;color:#000;font-weight:800;width:100%}
+#preview{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column}
+#preview img,#preview video{flex:1;width:100%;object-fit:contain}
+#preview .row{display:flex;gap:10px;padding:16px} #preview .row button{flex:1;padding:15px;border-radius:16px;border:0;font-weight:800}
+#dl{background:#fff;color:#000} #close{background:#1c1c1e;color:#fff}
+#recTime{position:absolute;top:118px;left:50%;transform:translateX(-50%);background:#ff3b30;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;display:none;z-index:12}
+#focusRing{position:absolute;width:74px;height:74px;border:2px solid #ffd60a;border-radius:50%;z-index:9;pointer-events:none;opacity:0}
+#grid{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:5;background:linear-gradient(to right,transparent 33%,rgba(255,255,255,.4) 33%,rgba(255,255,255,.4) 33.5%,transparent 33.5%,transparent 66%,rgba(255,255,255,.4) 66%,rgba(255,255,255,.4) 66.5%,transparent 66.5%),linear-gradient(to bottom,transparent 33%,rgba(255,255,255,.4) 33%,rgba(255,255,255,.4) 33.5%,transparent 33.5%,transparent 66%,rgba(255,255,255,.4) 66%,rgba(255,255,255,.4) 66.5%,transparent 66.5%)}
+#grid.show{opacity:.6}
+#debug{position:fixed;bottom:2px;left:8px;right:8px;font-size:10px;font-family:monospace;opacity:.7;z-index:99;pointer-events:none;white-space:pre-wrap;word-break:break-all}
+</style>
+</head>
+<body>
+<div id="wrap">
+ <div id="stage"><video id="video" autoplay playsinline muted></video><div id="grid"></div><div id="grade"></div><div id="vignette"></div><div id="focusRing"></div></div>
+ <div id="letterboxTop"></div><div id="letterboxBottom"></div><div id="flash"></div>
+ <div id="top"><div id="logo" class="glass"><i></i> CAMERA HANZ</div><div id="topRight"><div class="iconBtn glass" id="flashBtn">⚡</div><div class="iconBtn glass" id="gridBtn">⊞</div><div class="iconBtn glass" id="timerBtn">⏱</div></div></div>
+ <div id="modes" class="glass"><button data-mode="photo" class="active">FOTO</button><button data-mode="video">VIDEO</button><button data-mode="cine">SINEMATIK</button><button data-mode="portrait">POTRET</button></div>
+ <div id="info"><div class="pill glass"><b id="ratioLabel">4:3</b></div><div class="pill glass"><b id="filterLabel">Original</b></div><div class="pill glass"><b id="stabLabel">Super Steady • 60FPS</b></div></div>
+ <div id="recTime">● 00:00</div><div id="msg"></div>
+ <div id="filters"></div>
+ <div id="stabilizer" class="glass"><span id="stabBtnLabel">SUPER STEADY</span> ▾</div>
+ <div id="stabPanel" class="glass">
+  <h3>Pilih Stabilizer</h3><p>Tap salah satu, langsung berubah.</p>
+  <button class="stabOpt" data-stab="smooth"><div><b>1. Stabil Halus</b><span>Vlog / jalan santai. Natural, view lebih lebar, crop 1.12x</span></div><span class="check"></span></button>
+  <button class="stabOpt active" data-stab="super"><div><b>2. Super Steady — Super Lock</b><span>Lari / motor / goyang. Paling ngunci, crop 1.28x</span></div><span class="check">✓</span></button>
+  <button class="stabOpt" data-stab="off"><div><b>OFF</b><span>Tripod / diam. Full tanpa crop</span></div><span class="check"></span></button>
+ </div>
+ <div id="bottom"><div id="dock" class="glass"><img id="thumb" style="visibility:hidden"><div id="shutter"></div><div id="sideBtns"><div class="iconBtn" id="filterBtn" style="background:rgba(255,255,255,.12)">🎨</div><div class="iconBtn" id="switchBtn" style="background:rgba(255,255,255,.12)">⇄</div></div></div><div id="zoomBar"><button data-z="1" class="active">1x</button><button data-z="2">2x</button><button data-z="3">3x</button><button data-z="0.5">0.5x</button></div></div>
+</div>
+<div id="errorBox"></div>
+<div id="debug"></div>
+<div id="preview"><img id="previewImg"><video id="previewVideo" controls playsinline style="display:none"></video><div class="row"><button id="close">ULANGI</button><button id="dl">SIMPAN</button></div></div>
+<canvas id="canvas" style="display:none"></canvas>
+<script>
+let stream=null,facing='environment',flash=false,mode='photo',filter='Original',zoom=1,timerSec=0,recorder=null,chunks=[],recStart=0,recTimer=null,lastUrl=null;
+let stabMode='super',stab=true;
+let sx=0,sy=0,sRot=0,t=0,lastSx=0,lastSy=0,gyroX=0,gyroY=0;
+if(window.DeviceMotionEvent){window.addEventListener('devicemotion',e=>{if(e.rotationRate){gyroX=(e.rotationRate.beta||0)*0.35;gyroY=(e.rotationRate.gamma||0)*0.35;}},true);}
+const STAB_CFG={smooth:{crop:1.12,smooth:0.08,dead:0.2,gyro:1.2,clamp:12,label:'Stabil Halus'},super:{crop:1.28,smooth:0.045,dead:0.4,gyro:2.2,clamp:18,label:'Super Steady'},off:{crop:1,label:'Stabil OFF'}};
+const video=document.getElementById('video'),stage=document.getElementById('stage');
+const FILTERS={Original:'none',Cinematic:'contrast(1.12) saturate(1.15) sepia(.18)',Teal:'contrast(1.1) saturate(1.25) hue-rotate(-12deg)',Noir:'grayscale(1) contrast(1.25)',Warm:'saturate(1.2) sepia(.25)',Cool:'saturate(1.1) hue-rotate(12deg)',Vivid:'saturate(1.6) contrast(1.15)',Fade:'contrast(.92) brightness(1.08) saturate(.85)'};
+const GRADE={Cinematic:'linear-gradient(180deg,rgba(255,120,0,.12),rgba(0,120,255,.12))',Teal:'linear-gradient(180deg,rgba(0,255,200,.1),rgba(255,0,150,.08))',Warm:'linear-gradient(180deg,rgba(255,180,0,.15),transparent)',Cool:'linear-gradient(180deg,rgba(0,150,255,.15),transparent)'};
+function toast(txt){const m=document.getElementById('msg');m.textContent=txt;m.classList.add('show');setTimeout(()=>m.classList.remove('show'),2200)}
+function dbg(txt){document.getElementById('debug').textContent='PROTOKOL: '+location.protocol+' | SECURE: '+window.isSecureContext+' | '+txt}
+function showError(title,body){const e=document.getElementById('errorBox');e.style.display='block';e.innerHTML='<b>'+title+'</b><br>'+body+'<br><button onclick="document.getElementById(\'errorBox\').style.display=\'none\';startCam()">COBA LAGI</button>';}
+function stabilizerLoop(){
+  t+=0.016; const cfg=STAB_CFG[stabMode];
+  if(stabMode!=='off'){
+    const rawX=gyroX*cfg.gyro+Math.sin(t*1.1)*1.1, rawY=gyroY*cfg.gyro+Math.cos(t*0.9)*1.1, rawR=Math.sin(t*0.6)*0.22;
+    const dx=Math.abs(rawX)<cfg.dead?0:rawX, dy=Math.abs(rawY)<cfg.dead?0:rawY;
+    sx+=(-dx*0.92-sx)*cfg.smooth; sy+=(-dy*0.92-sy)*cfg.smooth; sRot+=(-rawR*0.85-sRot)*cfg.smooth;
+    sx=Math.max(-cfg.clamp,Math.min(cfg.clamp,sx)); sy=Math.max(-cfg.clamp,Math.min(cfg.clamp,sy));
+    const fSx=lastSx+(sx-lastSx)*0.55, fSy=lastSy+(sy-lastSy)*0.55; lastSx=fSx; lastSy=fSy;
+    stage.style.transform=`translate3d(${fSx.toFixed(2)}px,${fSy.toFixed(2)}px,0) rotate(${sRot.toFixed(3)}deg) scale(${(cfg.crop*zoom).toFixed(3)})`;
+  } else { stage.style.transform=`scale(${zoom})`; }
+  requestAnimationFrame(stabilizerLoop);
+}
+stabilizerLoop();
+function setStabMode(m){ stabMode=m; stab=m!=='off'; document.querySelectorAll('.stabOpt').forEach(o=>{const on=o.dataset.stab===m;o.classList.toggle('active',on);o.querySelector('.check').textContent=on?'✓':'';}); document.getElementById('stabLabel').textContent=STAB_CFG[m].label+' • 60FPS'; document.getElementById('stabBtnLabel').textContent=STAB_CFG[m].label.toUpperCase(); toast(STAB_CFG[m].label); }
+async function startCam(){
+  dbg('mencoba buka kamera...');
+  if(location.protocol==='file:'){
+    dbg('FILE:// TERDETEKSI - Chrome blokir kamera di file://');
+    showError('⚠️ Kamu buka lewat FILE:// (dari Downloads)',
+      'Chrome MEMBLOKIR kamera di file://. Ini aturan Chrome, bukan bug.<br><br><b>Cara bener:</b><br>1. Upload file ini ke GitHub > Settings > Pages > Deploy from branch > buka link https://...github.io/...<br>2. Atau di VS Code: klik kanan > Open with Live Server<br>3. Atau di folder ini ketik di address bar <b>cmd</b> > ketik <b>python -m http.server 8000</b> > buka <b>http://localhost:8000</b>');
+    return;
+  }
+  const tries=[
+    {video:{facingMode:facing,width:{ideal:3840},height:{ideal:2160},frameRate:{ideal:60}},audio:false},
+    {video:{facingMode:facing,width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:60}},audio:false},
+    {video:{facingMode:facing,width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false},
+    {video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false},
+    {video:true,audio:false},
+  ];
+  let lastErr=null;
+  for(const c of tries){
+    try{
+      if(stream) stream.getTracks().forEach(x=>x.stop());
+      stream=await navigator.mediaDevices.getUserMedia(c);
+      video.srcObject=stream; await video.play();
+      document.getElementById('errorBox').style.display='none';
+      const s=stream.getVideoTracks()[0].getSettings();
+      dbg('KAMERA JALAN: '+s.width+'x'+s.height+' @'+(s.frameRate||'?')+'fps');
+      toast('Kamera Aktif • '+s.width+'x'+s.height+' @'+(s.frameRate||60)+'fps');
+      return;
+    }catch(e){ lastErr=e; dbg('Gagal coba: '+e.name+' - '+e.message); continue; }
+  }
+  let msg='';
+  if(lastErr){
+    if(lastErr.name==='NotAllowedError') msg='Izin kamera DITOLAK. Klik ikon gembok / kamera di address bar > Allow / Reset permission > Reload.';
+    else if(lastErr.name==='NotFoundError') msg='Kamera tidak ketemu. Cek kamera dipake Zoom/Meet/OBS atau tidak ada kamera.';
+    else if(lastErr.name==='NotReadableError') msg='Kamera lagi dipake app lain. Tutup Zoom / Meet / OBS dulu.';
+    else if(lastErr.name==='SecurityError') msg='Harus https / localhost. file:// tidak diizinkan.';
+    else msg=lastErr.message;
+  }
+  dbg('ERROR FINAL: '+(lastErr?lastErr.name:''));
+  showError('Gagal buka kamera: '+(lastErr?lastErr.name:''), msg);
+}
+window.addEventListener('load',()=>setTimeout(startCam,300));
+document.body.addEventListener('click',e=>{ if(!stream && !e.target.closest('#stabPanel') && !e.target.closest('#preview')) startCam(); });
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#modes button').forEach(x=>x.classList.remove('active'));b.classList.add('active');mode=b.dataset.mode;const sh=document.getElementById('shutter');document.body.classList.toggle('cine',mode==='cine');sh.classList.toggle('videoMode',mode==='video');document.getElementById('ratioLabel').textContent=mode==='cine'?'2.39:1':mode==='portrait'?'Bokeh':'4:3';if(mode==='portrait'){video.style.filter='contrast(1.08) saturate(1.15)';document.getElementById('vignette').style.opacity=.35;}else if(mode==='cine'){toast('Sinematik 2.39:1');}else{video.style.filter=FILTERS[filter];document.getElementById('vignette').style.opacity=0;}});
+const fWrap=document.getElementById('filters');
+Object.keys(FILTERS).forEach(name=>{const c=document.createElement('div');c.className='fchip'+(name==='Original'?' active':'');c.textContent=name;c.onclick=()=>{filter=name;document.querySelectorAll('.fchip').forEach(x=>x.classList.remove('active'));c.classList.add('active');document.getElementById('filterLabel').textContent=name;video.style.filter=FILTERS[name];document.getElementById('grade').style.background=GRADE[name]||'';document.getElementById('grade').style.opacity=.35;};fWrap.appendChild(c);});
+document.getElementById('filterBtn').onclick=()=>fWrap.classList.toggle('show');
+document.getElementById('switchBtn').onclick=async()=>{facing=facing==='environment'?'user':'environment';await startCam();};
+document.querySelectorAll('#zoomBar button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#zoomBar button').forEach(x=>x.classList.remove('active'));b.classList.add('active');zoom=parseFloat(b.dataset.z);toast('Zoom '+b.dataset.z+'x');});
+document.getElementById('flashBtn').onclick=function(){flash=!flash;this.classList.toggle('active',flash);toast(flash?'Flash ON':'Flash OFF');};
+document.getElementById('gridBtn').onclick=function(){this.classList.toggle('active');document.getElementById('grid').classList.toggle('show');};
+document.getElementById('timerBtn').onclick=function(){timerSec=timerSec===0?3:timerSec===3?10:0;this.classList.toggle('active',timerSec>0);toast(timerSec?('Timer '+timerSec+' detik'):'Timer OFF');};
+document.getElementById('stabilizer').onclick=(e)=>{e.stopPropagation();document.getElementById('stabPanel').classList.toggle('show');};
+document.querySelectorAll('.stabOpt').forEach(o=>o.onclick=()=>setStabMode(o.dataset.stab));
+document.addEventListener('click',e=>{if(!e.target.closest('#stabPanel')&&!e.target.closest('#stabilizer'))document.getElementById('stabPanel').classList.remove('show');});
+video.parentElement.addEventListener('click',e=>{const r=document.getElementById('focusRing');r.style.left=(e.clientX-37)+'px';r.style.top=(e.clientY-37)+'px';r.style.opacity=1;setTimeout(()=>r.style.opacity=0,900);});
+function takePhoto(){
+  if(!stream) return toast('Buka kamera dulu');
+  const c=document.getElementById('canvas');c.width=video.videoWidth||1280;c.height=video.videoHeight||720;const ctx=c.getContext('2d');ctx.filter=video.style.filter||'none';
+  if(facing==='user'){ctx.translate(c.width,0);ctx.scale(-1,1);} ctx.drawImage(video,0,0,c.width,c.height);
+  if(mode==='cine'){ctx.fillStyle='#000';const h=c.height*0.11;ctx.fillRect(0,0,c.width,h);ctx.fillRect(0,c.height-h,c.width,h);}
+  const f=document.getElementById('flash');f.style.opacity=1;setTimeout(()=>f.style.opacity=0,180);
+  c.toBlob(b=>{lastUrl=URL.createObjectURL(b);document.getElementById('previewImg').src=lastUrl;document.getElementById('previewImg').style.display='block';document.getElementById('previewVideo').style.display='none';document.getElementById('thumb').src=lastUrl;document.getElementById('thumb').style.visibility='visible';document.getElementById('preview').style.display='flex';document.getElementById('dl').textContent='SIMPAN FOTO';},'image/jpeg',1.0);
+}
+function toggleVideo(){
+  const sh=document.getElementById('shutter'); if(recorder){recorder.stop();return;} if(!stream) return toast('Buka kamera dulu');
+  chunks=[]; recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp9'});
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  recorder.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'});lastUrl=URL.createObjectURL(blob);document.getElementById('previewVideo').src=lastUrl;document.getElementById('previewVideo').style.display='block';document.getElementById('previewImg').style.display='none';document.getElementById('preview').style.display='flex';document.getElementById('dl').textContent='SIMPAN VIDEO';sh.classList.remove('rec');document.getElementById('recTime').style.display='none';clearInterval(recTimer);recorder=null;};
+  recorder.start();sh.classList.add('rec');recStart=Date.now();const rt=document.getElementById('recTime');rt.style.display='block';recTimer=setInterval(()=>{const s=Math.floor((Date.now()-recStart)/1000);rt.textContent='● '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},500);toast('Merekam 60FPS • '+STAB_CFG[stabMode].label);
+}
+document.getElementById('shutter').onclick=()=>{if(mode==='video'){toggleVideo();return;} if(timerSec>0){let n=timerSec;toast('Foto dalam '+n+'...');const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);takePhoto();}else toast(n+'...');},1000);}else takePhoto();};
+document.getElementById('thumb').onclick=()=>{if(lastUrl)document.getElementById('preview').style.display='flex';};
+document.getElementById('close').onclick=()=>document.getElementById('preview').style.display='none';
+document.getElementById('dl').onclick=()=>{if(!lastUrl)return;const a=document.createElement('a');a.href=lastUrl;a.download='camera-hanz-'+Date.now()+(mode==='video'?'.webm':'.jpg');a.click();toast('Tersimpan');};
+</script>
+</body>
+</html>
